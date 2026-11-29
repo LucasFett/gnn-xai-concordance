@@ -1,0 +1,54 @@
+{
+  "config": {
+    "biases": [
+      0.3333333333333333,
+      0.5,
+      0.7,
+      0.9
+    ],
+    "archs": [
+      "GCN"
+    ],
+    "model_seeds": [
+      0,
+      1,
+      2
+    ],
+    "explainer_seeds": [
+      0,
+      1,
+      2
+    ],
+    "n_train": 900,
+    "n_val": 300,
+    "n_test": 600,
+    "data_seed": 1234,
+    "motif_noise": 0.15,
+    "hidden": 64,
+    "layers": 3,
+    "dropout": 0.1,
+    "epochs": 80,
+    "batch_size": 64,
+    "lr": 0.003,
+    "n_explain": 90,
+    "gnnex_epochs": 100,
+    "pg_epochs": 20,
+    "pg_train_graphs": 150,
+    "ig_steps": 50,
+    "budgets": [
+      0.1,
+      0.2,
+      0.3,
+      0.4,
+      0.5,
+      0.6,
+      0.7,
+      0.8,
+      0.9
+    ],
+    "n_boot": 1000
+  },
+  "python": "3.13.18",
+  "torch": "2.15.0+cu132",
+  "torch_geometric": "2.8.1"
+}

@@ -1,0 +1,1 @@
+{"bias": 0.3333333333333333, "arch": "GCN", "model_seed": 2, "val_acc": 0.8933333158493042, "test_acc": 1.0, "gap": -0.1066666841506958, "base_follow": 0.0, "best_epoch": 15}
