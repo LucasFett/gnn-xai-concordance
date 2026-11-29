@@ -1,0 +1,13 @@
+subset,group,reference,mean,lo,hi,n
+all,motivo,motif,0.6944,0.6167,0.7611,30
+all,motivo,base,-0.6389,-0.7056,-0.5667,30
+all,motivo,adaptive,0.6944,0.6167,0.7611,30
+all,base,motif,-0.1389,-0.2611,-0.0111,30
+all,base,base,0.1278,-0.0001,0.2500,30
+all,base,adaptive,0.1278,-0.0056,0.2556,30
+correct,motivo,motif,0.7262,0.6429,0.8095,14
+correct,motivo,base,-0.6667,-0.7500,-0.5714,14
+correct,motivo,adaptive,0.7262,0.6429,0.8095,14
+correct,base,motif,0.2857,0.1071,0.4524,14
+correct,base,base,-0.2381,-0.4286,-0.0357,14
+correct,base,adaptive,-0.2381,-0.4405,-0.0357,14

@@ -1,0 +1,5 @@
+subset,contrast,mean,lo,hi,n
+all,base group: adaptive - motif,0.4778,0.1776,0.7889,30
+all,adaptive reference: base - motif group,-0.3167,-0.5056,-0.1333,30
+correct,base group: adaptive - motif,-0.3214,-0.6786,0.0000,14
+correct,adaptive reference: base - motif group,-0.6786,-0.9405,-0.3810,14

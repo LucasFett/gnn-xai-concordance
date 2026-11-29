@@ -8,3 +8,4 @@ results*/log*.txt
 results*/scores/
 /tmp_*/
 results_v2*/per_model/
+results*/extra/

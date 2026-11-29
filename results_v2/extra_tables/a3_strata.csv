@@ -1,0 +1,4 @@
+conflict,certo,instances,base_reliant,GNNExplainer,IntegratedGradients,PGExplainer,Random,Saliency
+False,True,5640,0.0927,0.5871,0.7964,0.6836,0.5223,0.8406
+True,False,1882,0.9702,0.3220,0.2507,0.6119,0.5019,0.7429
+True,True,10478,0.0052,0.7566,0.8870,0.6345,0.4946,0.8620

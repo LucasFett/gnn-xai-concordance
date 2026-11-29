@@ -1,0 +1,7 @@
+subset,explainer,motif,base,mean,lo,hi,n
+all,GNNExplainer,0.4005,0.2995,-0.1009,-0.1285,-0.0731,30
+all,PGExplainer,0.7810,0.7895,0.0084,-0.0324,0.0498,30
+all,Random,0.1623,0.1832,0.0209,0.0079,0.0339,30
+correct,GNNExplainer,0.3993,0.2141,-0.1852,-0.2247,-0.1468,14
+correct,PGExplainer,0.7054,0.7143,0.0089,-0.0770,0.0910,14
+correct,Random,0.1636,0.1212,-0.0423,-0.0513,-0.0326,14

@@ -34,6 +34,20 @@ No Linux/Mac, ative com `source .venv/bin/activate`.
 A pasta `results/` é da **v1** (preliminar). Nela a máscara também alterava o grau, o que
 prejudicava GNNExplainer e PGExplainer; não usar no artigo.
 
+## Análises adicionais (v3, exploratórias)
+
+Plano em `docs/plano_v3.md`. Depois de `run_all.py` e `analyze.py`:
+
+```bat
+python extra_run.py
+python extra_analyze.py --results results_v2
+python extra_analyze.py --results results_v2_maskdeg
+python make_figures.py
+```
+
+`extra_run.py` recalcula as curvas de fidelidade (retomável). Tabelas em `extra_tables/`,
+figuras do artigo em `results_v2/figures_paper/`.
+
 ## Protocolo
 
 | Item | Escolha |
