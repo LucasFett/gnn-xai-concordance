@@ -8,6 +8,7 @@
 import argparse
 import itertools
 import json
+import os
 import platform
 import sys
 import time
@@ -102,7 +103,10 @@ def main():
     path = out / "config.json"
     if path.exists() and json.loads(path.read_text())["config"] != json.loads(json.dumps(meta["config"])):
         sys.exit(f"{out} foi gerado com outra configuração. Use outro --out.")
-    path.write_text(json.dumps(meta, indent=2))
+    if not path.exists():  # escrita atômica: outro processo nunca lê um arquivo pela metade
+        part = out / f"config.{os.getpid()}.tmp"
+        part.write_text(json.dumps(meta, indent=2))
+        os.replace(part, path)
     i, n = map(int, a.shard.split("/"))
     jobs = list(itertools.product(cfg.model_seeds, cfg.biases, cfg.archs))
     for seed, bias, arch in jobs[i::n]:
