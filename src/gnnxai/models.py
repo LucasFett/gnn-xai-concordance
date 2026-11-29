@@ -1,8 +1,11 @@
 """GCN, GIN e GAT com a mesma profundidade, largura e pooling.
 
-O grau de cada nó é calculado DENTRO do modelo por uma camada de message passing.
-Assim, mascarar ou remover uma aresta afeta também o grau, e os três modelos
-respondem de forma consistente às perturbações e às máscaras dos explicadores.
+O grau de cada nó é calculado DENTRO do modelo por uma camada de message passing,
+então a remoção real de uma aresta (usada na fidelidade) afeta também o grau.
+
+A máscara dos explicadores, por padrão, age só nas mensagens das convoluções (como no
+PyG, em que a normalização da GCN não é mascarada). `mask_degree=True` faz a máscara
+alterar também o grau (variante usada na v1, mantida como análise de sensibilidade).
 """
 import torch
 from torch import nn
@@ -11,6 +14,17 @@ from torch_geometric.nn import (GATConv, GCNConv, GINConv, MessagePassing,
 
 
 class SoftDegree(MessagePassing):
+    mask_degree = False
+
+    @property
+    def explain(self):
+        return self._explain if self.mask_degree else False
+
+    @explain.setter
+    def explain(self, value):
+        if self.mask_degree:
+            MessagePassing.explain.fset(self, value)
+
     def __init__(self):
         super().__init__(aggr="sum")
         self.register_buffer("centers", torch.arange(0, 8, dtype=torch.float))

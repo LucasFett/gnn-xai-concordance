@@ -37,7 +37,13 @@ def run_model(cfg, bias, arch, seed, out):
     graphs = te[: cfg.n_explain]  # as mesmas instâncias para todos os modelos
     with torch.no_grad():
         preds = [int(model(g.x, g.edge_index).argmax()) for g in graphs]
-    rows = []
+    # Intervenções: os mesmos contrafactuais para todos os modelos.
+    rely = []
+    for i, (g, c) in enumerate(zip(graphs, preds)):
+        swaps = {w: data.counterfactuals(g, w, cfg.n_swaps, [cfg.data_seed, i, j])
+                 for j, w in enumerate(("base", "motif"))}
+        rely.append(dict(base_id=int(g.base_id), **metrics.reliance(model, g, c, swaps)))
+    rows, saved = [], {}
     for name in explain.EXPLAINERS:
         for es in (cfg.explainer_seeds if name in explain.STOCHASTIC else (0,)):
             run = explain.build(name, model, tr, cfg, es)
@@ -50,17 +56,26 @@ def run_model(cfg, bias, arch, seed, out):
                 rng = np.random.default_rng([es, i, 5])
                 order = metrics.ranking(scores, rng)
                 gt = g.edge_mask_gt.numpy()[::2]
+                saved.setdefault(f"{name}_{es}", []).append(scores.astype(np.float32))
+                region = g.edge_region.numpy()[::2]
                 plus, minus = metrics.fidelity(model, g, order, c, cfg.budgets)
                 rows.append(dict(
                     bias=bias, arch=arch, model_seed=seed, explainer=name, explainer_seed=es,
                     graph=i, y=int(g.y), pred=c, fid_plus=plus, fid_minus=minus,
                     auroc=metrics.auroc(scores, gt), precision_k=metrics.precision_at_k(order, gt),
-                    constant_mask=int(np.ptp(scores) < 1e-8), time_s=elapsed))
+                    constant_mask=int(np.ptp(scores) < 1e-8), time_s=elapsed,
+                    **rely[i], **metrics.regions(scores, order, region)))
     target.parent.mkdir(parents=True, exist_ok=True)
     (out / "models").mkdir(exist_ok=True)
     torch.save(model.state_dict(), out / "models" / f"{tag}.pt")
     (out / "models" / f"{tag}.json").write_text(json.dumps(
         dict(bias=bias, arch=arch, model_seed=seed, **info)))
+    # Scores brutos (concatenados na ordem dos grafos), para análises futuras.
+    (out / "scores").mkdir(exist_ok=True)
+    np.savez_compressed(out / "scores" / f"{tag}.npz",
+                        n_edges=np.array([g.num_edges // 2 for g in graphs]),
+                        region=np.concatenate([g.edge_region.numpy()[::2] for g in graphs]),
+                        **{k: np.concatenate(v) for k, v in saved.items()})
     tmp = target.with_suffix(".tmp")
     pd.DataFrame(rows).to_csv(tmp, index=False)
     tmp.rename(target)
@@ -72,12 +87,14 @@ def run_model(cfg, bias, arch, seed, out):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default="results_v2")
     ap.add_argument("--shard", default="0/1")
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--mask-degree", action="store_true", help="análise de sensibilidade")
     a = ap.parse_args()
     torch.set_num_threads(a.threads)
     cfg = config.quick() if a.quick else config.Config()
+    cfg.mask_degree = a.mask_degree
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     meta = dict(config=cfg.to_dict(), python=platform.python_version(), torch=torch.__version__,

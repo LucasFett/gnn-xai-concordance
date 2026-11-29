@@ -48,3 +48,32 @@ def fidelity(model, g, order, target, budgets):
     plus, minus = p[0] - p[1: n + 1], p[0] - p[n + 1:]
     area = lambda c: float(np.trapezoid(c, x) / (x[-1] - x[0]))
     return area(plus), area(minus)
+
+
+def regions(scores, order, region):
+    """Onde caem as top-k arestas (k = arestas do motivo) e quanto o score separa cada região.
+
+    top_X: fração do top-k na região X. share_X: fração de todas as arestas na região X
+    (valor esperado de top_X para um explicador aleatório).
+    """
+    k = int((region == 1).sum())
+    out = {}
+    for code, name in ((0, "base"), (1, "motif"), (2, "bridge")):
+        inside = (region == code).astype(float)
+        out[f"top_{name}"] = float(inside[order[:k]].mean())
+        out[f"share_{name}"] = float(inside.mean())
+        out[f"auroc_region_{name}"] = auroc(scores, inside)
+    return out
+
+
+@torch.no_grad()
+def reliance(model, g, target, swaps):
+    """Queda média de p(classe prevista) e taxa de mudança da predição sob intervenção."""
+    p0 = torch.softmax(model(g.x, g.edge_index), 1)[0, target]
+    out = {}
+    for what, graphs in swaps.items():
+        b = Batch.from_data_list([Data(x=h.x, edge_index=h.edge_index) for h in graphs])
+        p = torch.softmax(model(b.x, b.edge_index, b.batch), 1)
+        out[f"rel_{what}"] = float((p0 - p[:, target]).abs().mean())
+        out[f"flip_{what}"] = float((p.argmax(1) != target).float().mean())
+    return out

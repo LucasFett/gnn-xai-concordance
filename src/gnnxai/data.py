@@ -10,6 +10,7 @@ from torch_geometric.data import Data
 
 CLASS_NAMES = ("cycle", "house", "crane")
 BASE_NAMES = ("tree", "ladder", "wheel")
+BASE, MOTIF, BRIDGE = 0, 1, 2  # região de cada aresta
 
 MOTIF_EDGES = (
     ((0, 1), (1, 2), (2, 3), (3, 4), (4, 0)),                  # dircycle: C5
@@ -40,15 +41,18 @@ def make_graph(label, base_id, rng):
     # Permuta nós e ordem das arestas: posição não pode revelar o motivo.
     perm = rng.permutation(n)
     order = rng.permutation(len(edges))
-    pairs, gt = [], []
+    pairs, gt, region = [], [], []
     for i in order:
         u, v, m = edges[i]
         u, v = int(perm[u]), int(perm[v])
         pairs += [(u, v), (v, u)]  # as duas direções ficam em posições 2k e 2k+1
         gt += [m, m]
+        r = BRIDGE if i == len(edges) - 1 else (MOTIF if m else BASE)
+        region += [r, r]
     return Data(x=torch.ones(n, 1), edge_index=torch.tensor(pairs).t().contiguous(),
                 y=torch.tensor([label]), edge_mask_gt=torch.tensor(gt, dtype=torch.float),
-                base_id=torch.tensor([base_id]))
+                base_id=torch.tensor([base_id]),
+                edge_region=torch.tensor(region), motif_id=torch.tensor([label]))
 
 
 def make_split(n, bias, seed, motif_noise=0.0):
@@ -75,3 +79,16 @@ def splits_for(cfg, bias):
     return (make_split(cfg.n_train, bias, [cfg.data_seed, k, 0], cfg.motif_noise),
             make_split(cfg.n_val, bias, [cfg.data_seed, k, 1], cfg.motif_noise),
             make_split(cfg.n_test, 1 / 3, [cfg.data_seed, 999, 2]))  # teste sem viés, único
+
+
+def counterfactuals(g, what, n, seed):
+    """n grafos que trocam só o TIPO da base ou só o do motivo (what = "base" | "motif").
+
+    O outro componente mantém o tipo; tamanho, ponte e permutação são reamostrados.
+    """
+    rng = np.random.default_rng(seed)
+    motif, base = int(g.motif_id), int(g.base_id)
+    current = base if what == "base" else motif
+    others = [t for t in range(3) if t != current]
+    return [make_graph(motif if what == "base" else others[i % 2],
+                       others[i % 2] if what == "base" else base, rng) for i in range(n)]

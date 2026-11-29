@@ -28,10 +28,11 @@ def build(name, model, train, cfg, seed):
         return lambda g, c: rng.random(g.num_edges // 2)
     # Cópia limpa: o PyG deixa resíduos de máscara no modelo, o que quebra o Captum.
     model = copy.deepcopy(model)
+    model.degree.mask_degree = cfg.mask_degree
     seed_everything(seed)
     kwargs = dict(model=model, edge_mask_type="object", model_config=MODEL_CONFIG)
     if name == "PGExplainer":
-        algo = PGExplainer(epochs=cfg.pg_epochs, lr=0.003)
+        algo = PGExplainer(epochs=cfg.pg_epochs, lr=cfg.pg_lr, edge_size=cfg.pg_edge_size)
         ex = Explainer(algorithm=algo, explanation_type="phenomenon", **kwargs)
         sub = train[: cfg.pg_train_graphs]
         targets = [torch.tensor([_predicted(model, g)]) for g in sub]
@@ -40,7 +41,8 @@ def build(name, model, train, cfg, seed):
                 algo.train(epoch, model, g.x, g.edge_index, target=t)
     else:
         if name == "GNNExplainer":
-            algo = GNNExplainer(epochs=cfg.gnnex_epochs, lr=0.01)
+            algo = GNNExplainer(epochs=cfg.gnnex_epochs, lr=cfg.gnnex_lr,
+                                edge_size=cfg.gnnex_edge_size)
         elif name == "IntegratedGradients":
             algo = CaptumExplainer("IntegratedGradients", n_steps=cfg.ig_steps,
                                    internal_batch_size=1)

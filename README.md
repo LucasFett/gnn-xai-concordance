@@ -9,34 +9,43 @@ Projeto final de Aprendizado Profundo (PPGC/UFRGS).
 
 Escopo: apenas GCN.
 
-## Como rodar
+## Como rodar (v2)
 
-```bash
-python -m venv .venv && source .venv/bin/activate
+Hipóteses, regras e calibração em `docs/plano_v2.md` (escritas antes dos resultados).
+
+Windows (cmd):
+
+```bat
+py -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-pytest -q                              # sanidade
-python run.py --quick --out /tmp/q     # pipeline inteiro em miniatura
-python run.py                          # experimento completo (retomável)
-python analyze.py                      # tabelas, figuras e results/RESULTS.md
-python robustness.py                   # contraste b = 0,9 e robustez (CONTRAST.md)
+pytest -q
+python run_all.py --workers 8
+python analyze.py
 ```
 
-Para dividir entre processos: `python run.py --shard 0/2` e `--shard 1/2`.
-Roda em CPU (o código não usa GPU). Os resultados deste repositório levam cerca de 15 min em 2 núcleos, mais alguns minutos de análise.
-Para refazer do zero, apague `results/` (modelos já prontos são pulados).
+No Linux/Mac, ative com `source .venv/bin/activate`.
+
+- `run_all.py` roda 60 modelos em paralelo e é retomável. Use `--workers` perto do número de núcleos físicos.
+- `analyze.py` gera `results_v2/RESULTS.md`, tabelas e figuras.
+- Teste rápido: `python run.py --quick --out tmp_q` e `python analyze.py --out tmp_q`.
+- Roda em CPU (o código não usa GPU).
+
+A pasta `results/` é da **v1** (preliminar). Nela a máscara também alterava o grau, o que
+prejudicava GNNExplainer e PGExplainer; não usar no artigo.
 
 ## Protocolo
 
 | Item | Escolha |
 |---|---|
 | Dados | Spurious-Motif: motivos ciclo, casa e "crane"; bases árvore, escada e roda |
-| Viés b | P(base = classe) em {1/3, 0,5, 0,7, 0,9}; teste sempre com b = 1/3 |
+| Viés b | P(base = classe) em {1/3; 0,7; 0,75; 0,8; 0,85; 0,9}; teste sempre com b = 1/3 |
 | Ruído no motivo | 15% do treino/validação com motivo sorteado (rótulo mantido) |
 | Splits | 900 treino, 300 validação, 600 teste |
 | Atributos | nenhum (x = 1); grau calculado dentro do modelo |
-| Modelo | GCN; 3 camadas, 64 canais, pooling média + máximo; 3 sementes |
+| Modelo | GCN; 3 camadas, 64 canais, pooling média + máximo; 10 sementes |
 | Explicadores | GNNExplainer, PGExplainer, Integrated Gradients, Saliency, Aleatório (3 sementes nos estocásticos) |
-| Instâncias | 90 grafos de teste, os mesmos para todos |
+| Instâncias | 300 grafos de teste, os mesmos para todos |
 | Fidelidade | AUC de Fid+ e Fid− sobre orçamentos de 10% a 90% das arestas, com remoção real |
 | Referência | AUROC e precisão top-k (k = arestas do motivo) |
 | Concordância | por modelo: τ-b entre os 6 pares de métricas e W das 4 métricas, com e sem o aleatório |
@@ -44,31 +53,6 @@ Para refazer do zero, apague `results/` (modelos já prontos são pulados).
 | Incerteza | bootstrap sobre modelos e instâncias (1000 reamostragens), IC 95% |
 
 Fid− é invertida (menor é melhor) antes de ranquear.
-
-## Resultados atuais (12 modelos GCN, 90 instâncias)
-
-Detalhes em `results/RESULTS.md` e `results/CONTRAST.md`.
-
-**O atalho só aparece em b = 0,9.** Segue a base quando há conflito: ~0% até b = 0,7 e 57%
-em b = 0,9 (acurácia no teste cai para 0,63).
-
-**b < 0,9 contra b = 0,9 (diferença, IC 95%):**
-
-| Explicadores | τ fidelidade x referência | W |
-|---|---|---|
-| todos | 0,67 → 0,53: −0,13 [−0,46; 0,02] | 0,85 → 0,73: −0,12 [−0,37; −0,02] |
-| sem aleatório | 0,65 → 0,61: −0,04 [−0,48; 0,17] | 0,84 → 0,80: −0,04 [−0,35; 0,09] |
-| sem aleatório e PGExplainer | 0,59 → 0,67: +0,07 [−0,52; 0,37] | 0,79 → 0,85: +0,06 [−0,37; 0,22] |
-
-Leitura: **não há evidência robusta** de que o atalho mude a concordância na GCN. Só o W com o
-aleatório incluído exclui zero. O contraste é exploratório (definido após ver os dados).
-
-- Dentro de um mesmo b não há associação entre uso do atalho e τ fidelidade x referência.
-- Métricas de referência concordam muito entre si; Fid+ e Fid− bem menos.
-- Saliency (AUROC 0,87) e IG (0,75) recuperam melhor o motivo; GNNExplainer fica abaixo do acaso (0,44).
-- Fidelidade discrimina pouco: o aleatório fica perto dos melhores.
-- **Alerta:** PGExplainer fica abaixo do acaso (0,32) e varia muito entre sementes de modelo.
-- Com 3 modelos por b, o poder estatístico é baixo.
 
 ## Decisões que o grupo precisa aprovar
 
@@ -83,24 +67,28 @@ aleatório incluído exclui zero. O contraste é exploratório (definido após v
 
 ## Limitações
 
-- Dados sintéticos, 3 sementes por célula, 5 explicadores (só 10 pares para o τ), uma única arquitetura.
+- Dados sintéticos, 10 sementes por célula, 5 explicadores (só 10 pares para o τ), uma única arquitetura.
 - Fidelidade avalia grafos fora da distribuição; nós isolados continuam no pooling.
-- Na GCN, a máscara de mensagens do PyG não renormaliza pesos como a remoção real.
+- A máscara dos explicadores age só nas mensagens: não renormaliza a GCN nem altera o grau, como a remoção real faz.
 - PGExplainer é ranqueado pelos logits (o sigmoid satura em float32); conferir `tables/sanity.csv`.
 - IG usa atribuição com sinal em relação à classe prevista; Saliency usa o valor absoluto.
 - O b muda o treino inteiro, não só o uso do atalho: a relação atalho x concordância é associação.
-  Os 12 modelos não são amostras independentes, então o p-valor é apenas nominal.
+  Os modelos não são amostras independentes, então o p-valor é apenas nominal.
 
 ## Estrutura
 
 ```
 src/gnnxai/  config, data, models, train, explain, metrics, stats
 run.py       treino + explicações + métricas (um CSV por modelo)
+run_all.py   execução paralela
+calibrate.py calibração em b = 1/3
+mechanism.py análise por mecanismo (base x motivo)
 analyze.py   concordância, bootstrap, tabelas e figuras
-robustness.py contraste b = 0,9
+robustness.py contraste b = 0,9 (v1)
 docs/        revisão do notebook anterior
 tests/       vazamento, isomorfismo, efeito das arestas, escala do W, explicadores
-results/     saídas
+results/     saídas da v1
+results_v2/  saídas da v2
 ```
 
 ## Referências de código

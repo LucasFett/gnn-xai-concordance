@@ -43,6 +43,7 @@ def test_edges_and_masks_change_output(arch):
     model, g = GNN(arch).eval(), data.make_split(3, 0.5, 2)[0]
     full = model(g.x, g.edge_index)
     assert not torch.allclose(full, model(g.x, g.edge_index[:, 10:]))
+    model.degree.mask_degree = True
     set_masks(model, torch.zeros(g.num_edges), g.edge_index, apply_sigmoid=False)
     masked = model(g.x, g.edge_index)
     clear_masks(model)
@@ -104,3 +105,33 @@ def test_noise_only_in_train_and_val():
                         for g in graphs])
     assert match(test) == 1
     assert 0.85 < match(train) < 0.95  # esperado 1 - 0,15 * 2/3 = 0,90
+
+
+def test_counterfactuals_change_only_one_component():
+    g = data.make_split(3, 0.9, 11)[0]
+    for h in data.counterfactuals(g, "base", 6, 0):
+        assert int(h.motif_id) == int(g.motif_id) and int(h.base_id) != int(g.base_id)
+    for h in data.counterfactuals(g, "motif", 6, 0):
+        assert int(h.base_id) == int(g.base_id) and int(h.motif_id) != int(g.motif_id)
+
+
+def test_regions():
+    g = data.make_split(3, 0.5, 12)[0]
+    region = g.edge_region.numpy()[::2]
+    assert (region == 2).sum() == 1
+    assert np.array_equal((region == 1).astype(float), g.edge_mask_gt.numpy()[::2])
+    scores = (region == 1).astype(float)
+    r = metrics.regions(scores, metrics.ranking(scores, np.random.default_rng(0)), region)
+    assert r["top_motif"] == 1 and r["top_base"] == 0
+    assert sum(r[f"share_{n}"] for n in ("base", "motif", "bridge")) == pytest.approx(1)
+
+
+@pytest.mark.parametrize("mask_degree", [False, True])
+def test_mask_reaches_degree_only_when_asked(mask_degree):
+    model, g = GNN("GCN").eval(), data.make_split(3, 0.5, 13)[0]
+    model.degree.mask_degree = mask_degree
+    full = model.degree(g.x, g.edge_index)
+    set_masks(model, torch.zeros(g.num_edges), g.edge_index, apply_sigmoid=False)
+    masked = model.degree(g.x, g.edge_index)
+    clear_masks(model)
+    assert torch.allclose(full, masked) != mask_degree

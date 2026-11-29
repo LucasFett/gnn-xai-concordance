@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Consolida results/per_model/*.csv em tabelas, figuras e RESULTS.md.
 
-    python analyze.py [--out results]
+    python analyze.py [--out results_v2]
 """
 import argparse
 import json
@@ -55,7 +55,7 @@ def md(df):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default="results_v2")
     out = Path(ap.parse_args().out)
     cfg = json.loads((out / "config.json").read_text())["config"]
     expected = len(cfg["biases"]) * len(cfg["archs"]) * len(cfg["model_seeds"])
@@ -205,7 +205,10 @@ def main():
               "## Métricas por explicador", md(quality), "", "## Sanidade", md(sanity), "",
               "## Desvio padrão por fonte de semente", md(variance)]
     (out / "RESULTS.md").write_text("\n".join(report), encoding="utf-8")
-    print("\n".join(report))
+    from mechanism import mechanism
+    report += ["", mechanism(df, out, cfg["n_boot"])]
+    (out / "RESULTS.md").write_text("\n".join(report), encoding="utf-8")
+    print(f"Pronto: {out / 'RESULTS.md'}")
 
 
 if __name__ == "__main__":
