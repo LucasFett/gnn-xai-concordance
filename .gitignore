@@ -7,3 +7,4 @@ results*/log*.txt
 *.tmp
 results*/scores/
 /tmp_*/
+results_v2/per_model/

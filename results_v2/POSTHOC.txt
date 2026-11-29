@@ -1,0 +1,63 @@
+H1 principal: motivo +0.56 base -0.23 dif -0.794 [-0.978;-0.605] n=30
+H2 principal: -0.466 [-0.519;-0.410] n=30
+
+Fid+ menos Fid- por grupo (média nos modelos válidos), e contra o aleatório
+usa                    base  motivo
+explainer                          
+GNNExplainer         0.0087  0.0333
+IntegratedGradients  0.0174  0.0663
+PGExplainer         -0.0063 -0.0152
+Random               0.0014  0.0016
+Saliency            -0.0084  0.0510
+base GNNExplainer - Random +0.007 [+0.000;+0.014] n=30
+base PGExplainer - Random -0.008 [-0.018;+0.001] n=30
+base IntegratedGradients - Random +0.016 [+0.009;+0.023] n=30
+base Saliency - Random -0.010 [-0.021;-0.001] n=30
+base IG - Saliency +0.026 [+0.015;+0.039] n=30
+motivo GNNExplainer - Random +0.032 [+0.022;+0.046] n=30
+motivo PGExplainer - Random -0.017 [-0.036;+0.001] n=30
+motivo IntegratedGradients - Random +0.065 [+0.049;+0.083] n=30
+motivo Saliency - Random +0.049 [+0.034;+0.067] n=30
+motivo IG - Saliency +0.015 [+0.008;+0.023] n=30
+
+usa x acerto
+ certo   False  True 
+usa                 
+base     1826    577
+motivo     56  15541
+usa x pred==base
+ col_0   False  True 
+usa                 
+base       54   2349
+motivo  10424   5173
+        rel_base  rel_motif
+usa                        
+base    0.595982   0.334179
+motivo  0.209860   0.720759
+H1 só acertos: motivo +0.54 base +0.18 dif -0.357 [-0.571;-0.131] n=14
+H2 só acertos: -0.036 [-0.108;+0.058] n=14
+só erros poucos modelos 0
+H1 só erros MIN5: motivo +0.21 base -0.19 dif -0.396 [-1.042;+0.062] n=4
+H2 só erros MIN5: +0.097 [-0.038;+0.250] n=4
+H1 margem>0.1: motivo +0.51 base -0.14 dif -0.653 [-0.853;-0.447] n=25
+H2 margem>0.1: -0.475 [-0.519;-0.431] n=25
+H1 margem>0.3: motivo +0.39 base -0.15 dif -0.531 [-0.740;-0.292] n=16
+H2 margem>0.3: -0.604 [-0.675;-0.538] n=16
+H1 MIN30: motivo +0.52 base -0.19 dif -0.710 [-0.899;-0.507] n=23
+H2 MIN30: -0.454 [-0.506;-0.398] n=23
+H1 MIN5: motivo +0.53 base -0.21 dif -0.735 [-0.908;-0.566] n=38
+H2 MIN5: -0.413 [-0.488;-0.329] n=38
+H1 b>=0.85: motivo +0.50 base -0.25 dif -0.750 [-0.950;-0.550] n=20
+H2 b>=0.85: -0.438 [-0.479;-0.392] n=20
+H1 b<0.85: motivo +0.68 base -0.20 dif -0.883 [-1.267;-0.500] n=10
+H2 b<0.85: -0.520 [-0.657;-0.387] n=10
+
+IG com sinal x |IG|
+            IG  absIG    Sal  neg_motivo  neg_resto
+usa                                               
+base    0.294  0.536  0.743       0.469      0.124
+motivo  0.859  0.808  0.842       0.087      0.424
+IG dif -0.565 [-0.606;-0.518] n=30
+absIG dif -0.273 [-0.328;-0.221] n=30
+Sal dif -0.100 [-0.144;-0.056] n=30
+modelos válidos por b {0.7: 1, 0.8: 9, 0.85: 10, 0.9: 10}
